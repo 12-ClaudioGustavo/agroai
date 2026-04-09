@@ -1,0 +1,138 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String
+  name          String
+  role          String    @default("USER")
+  province      String
+  consentGiven  Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  analyses      Analysis[]
+  posts         Post[]
+  refreshTokens RefreshToken[]
+
+  @@index([email])
+  @@index([province])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([token])
+  @@index([userId])
+}
+
+model Analysis {
+  id                   String   @id @default(cuid())
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imageUrl             String
+  cropType             String
+  pestType             String?
+  confidence           Float
+  recommendation       String
+  waterSaved           Float    @default(0)
+  carbonAvoided        Float    @default(0)
+  chemicalReduction    Float    @default(0)
+  latitude             Float?
+  longitude            Float?
+  createdAt            DateTime @default(now())
+
+  @@index([userId])
+  @@index([cropType])
+  @@index([pestType])
+  @@index([createdAt])
+}
+
+model Post {
+  id         String   @id @default(cuid())
+  content    String
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userName   String
+  province   String
+  parentId   String?
+  parent     Post?    @relation("PostReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies    Post[]   @relation("PostReplies")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  likes      Int      @default(0)
+  isReported Boolean  @default(false)
+
+  @@index([userId])
+  @@index([parentId])
+  @@index([province])
+  @@index([createdAt])
+}
+
+model WeatherData {
+  id          String   @id @default(cuid())
+  temperature Float
+  humidity    Float
+  rainfall    Float
+  windSpeed   Float
+  description String
+  location    String
+  timestamp   DateTime @default(now())
+
+  @@index([location])
+  @@index([timestamp])
+}
+
+model Alert {
+  id        String   @id @default(cuid())
+  type      String
+  title     String
+  message   String
+  province  String
+  severity  String
+  createdAt DateTime @default(now())
+
+  @@index([type])
+  @@index([province])
+  @@index([severity])
+  @@index([createdAt])
+}
+
+model MapMarker {
+  id          String   @id @default(cuid())
+  latitude    Float
+  longitude   Float
+  type        String
+  description String
+  province    String
+  createdAt   DateTime @default(now())
+
+  @@index([province])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model SustainabilityLog {
+  id            String   @id @default(cuid())
+  totalWaterSaved     Float @default(0)
+  totalCarbonAvoided  Float @default(0)
+  totalChemicalReduction Float @default(0)
+  date          DateTime @default(now())
+
+  @@index([date])
+}
